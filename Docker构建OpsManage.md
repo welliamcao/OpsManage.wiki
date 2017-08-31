@@ -1,6 +1,8 @@
 要求具备一定docker基础：
 构建步骤：
+```
 $ mkdir -p /data/opsmanage
+```
 $ cd /data/opsmanage
 $ git clone https://github.com/welliamcao/OpsManage.git
 $ vim Dockerfile
