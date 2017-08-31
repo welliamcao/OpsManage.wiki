@@ -12,7 +12,6 @@ RUN yum install -y wget git zlib zlib-devel readline-devel sqlite-devel bzip2-de
 RUN cd /usr/local/src && wget --no-check-certificate https://github.com/pypa/pip/archive/1.5.5.tar.gz -O pip-1.5.5.tar.gz && wget --no-check-certificate https://pypi.python.org/packages/f7/94/eee867605a99ac113c4108534ad7c292ed48bf1d06dfe7b63daa51e49987/setuptools-28.0.0.tar.gz#md5=9b23df90e1510c7353a5cf07873dcd22
 RUN cd /usr/local/src && tar -xzvf setuptools-28.0.0.tar.gz && tar -xzvf pip-1.5.5.tar.gz && cd setuptools-28.0.0 && python setup.py install && cd ../pip-1.5.5 && python setup.py install
 RUN mkdir -p /etc/ansible/ && echo -ne "[defaults]\nlibrary = /usr/share/ansible/my_modules/\nhost_key_checking = False\n" > /etc/ansible/ansible.cfg
-#COPY ansible.cfg /etc/ansible/ansible.cfg
 RUN pip install django==1.8.17 Celery==3.1.23 django-celery==3.1.17 celery-with-redis djangorestframework paramiko ansible==2.3.1 supervisor redis MySQL-python DBUtils anyjson amqp
 EXPOSE 8000
 ```
