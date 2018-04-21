@@ -9,6 +9,63 @@ $ cd OpsManage
 ```
 $ vim start.sh
 #!/bin/bash
+echo_supervisord_conf > /etc/supervisord.conf
+export PYTHONOPTIMIZE=1
+cat > /etc/supervisord.conf << EOF
+[unix_http_server]
+file=/tmp/supervisor.sock   
+[supervisord]
+logfile=/tmp/supervisord.log 
+logfile_maxbytes=50MB        
+logfile_backups=10           
+loglevel=info                
+pidfile=/tmp/supervisord.pid 
+nodaemon=false               
+minfds=1024                  
+minprocs=200                 
+[rpcinterface:supervisor]
+supervisor.rpcinterface_factory = supervisor.rpcinterface:make_main_rpcinterface
+[supervisorctl]
+serverurl=unix:///tmp/supervisor.sock ; use a unix:// URL  for a unix socket
+[program:celery-worker-default]
+command=/usr/bin/python manage.py celery worker --loglevel=info -E -Q default
+directory=/mnt/OpsManage
+stdout_logfile=/var/log/celery-worker-default.log
+autostart=true
+autorestart=true
+redirect_stderr=true
+stopsignal=QUIT
+numprocs=1
+[program:celery-worker-ansible]
+command=/usr/bin/python manage.py celery worker --loglevel=info -E -Q ansible 
+directory=/mnt/OpsManage
+stdout_logfile=/var/log/celery-worker-ansible.log
+autostart=true
+autorestart=true
+redirect_stderr=true
+stopsignal=QUIT
+numprocs=1
+[program:celery-beat]
+command=/usr/bin/python manage.py celery beat
+directory=/mnt/OpsManage
+stdout_logfile=/var/log/celery-beat.log
+autostart=true
+autorestart=true
+redirect_stderr=true
+stopsignal=QUIT
+numprocs=1
+[program:celery-cam]
+command=/usr/bin/python manage.py celerycam
+directory=/mnt/OpsManage
+stdout_logfile=/var/log/celery-celerycam.log
+autostart=true
+autorestart=true
+redirect_stderr=true
+stopsignal=QUIT
+numprocs=1
+EOF
+/usr/bin/supervisord -c /etc/supervisord.conf
+sleep 3
 cd /mnt/OpsManage/
 python /mnt/OpsManage/manage.py runserver 0.0.0.0:8000
 ```
@@ -37,6 +94,7 @@ RUN cd /usr/local/src && tar -xzvf setuptools-28.0.0.tar.gz && tar -xzvf pip-1.5
 RUN mkdir -p /etc/ansible/ && echo -ne "[defaults]\nlibrary = /usr/share/ansible/my_modules/\nhost_key_checking = False\n" > /etc/ansible/ansible.cfg && echo "welliam" | passwd --stdin root
 ADD OpsManage /mnt/OpsManage/
 RUN pip install -r /mnt/OpsManage/requirements.txt && cd /mnt/OpsManage/  && python manage.py makemigrations OpsManage && python manage.py makemigrations wiki && python manage.py migrate && python manage.py loaddata superuser.json
+CMD  bash /mnt/OpsManage/start.sh
 EXPOSE 8000
 ```
 :wq 保存退出
@@ -53,6 +111,6 @@ $ docker build -t opsmanage:base .
 
 4、Docker run运行刚刚构建的镜像
 ```
-$ docker run -it --name=opsmanage -v /data/opsmanage/OpsManage:/mnt/OpsManage -p 8000:8000 opsmanage:base python /mnt/OpsManage/manage.py runserver 0.0.0.0:8000
+$ docker run -d --name=opsmanage -v /data/opsmanage/OpsManage:/mnt/OpsManage -p 8000:8000 -p 2222:22 opsmanage:base
 ```
 5、浏览器访问http://ip:8000 默认账户密码是admin/admin
